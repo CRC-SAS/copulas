@@ -1,0 +1,43 @@
+default:
+  # --------------------------------------------------------------------------
+  # Acceso a la API del CRC-SAS
+  # --------------------------------------------------------------------------
+  api:
+    base_url: https://api.crc-sas.org/ws-api
+    credentials:
+      user: clima
+      password: "<clave>"
+
+  # --------------------------------------------------------------------------
+  # Estaciones: /estaciones/{pais}/{institucion}, filtradas por tipo
+  # (C = convencional, A = automatica)
+  # --------------------------------------------------------------------------
+  estaciones:
+    pais: AR
+    institucion: SMN
+    tipo: C
+
+  # --------------------------------------------------------------------------
+  # Configuracion del indice de sequia (43 = SPI-3)
+  # --------------------------------------------------------------------------
+  indice_configuracion_id: 43
+
+  # --------------------------------------------------------------------------
+  # Eventos a descargar: /eventos/{conf}/{omm_id}/{tipo}/{umbral}/{duracion_minima}
+  # seco: indice <= umbral; humedo: indice >= umbral. Duracion en pentadas.
+  # --------------------------------------------------------------------------
+  eventos:
+    - { tipo: "seco",   umbral: -0.5, duracion_minima: 18 }
+    - { tipo: "humedo", umbral:  0.5, duracion_minima: 18 }
+
+  # --------------------------------------------------------------------------
+  # Periodo (inclusive): se conservan los eventos cuya fecha_inicio cae dentro
+  # --------------------------------------------------------------------------
+  periodo:
+    desde: "1990-01-01"
+    hasta: "2025-12-31"
+
+  # --------------------------------------------------------------------------
+  # Archivo de salida (relativo a la raiz del repositorio)
+  # --------------------------------------------------------------------------
+  salida: data/input/eventos_identificados_spi3.csv
