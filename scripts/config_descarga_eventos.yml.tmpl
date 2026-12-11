@@ -23,7 +23,7 @@ default:
   indice_configuracion_id: 43
 
   # --------------------------------------------------------------------------
-  # Eventos a descargar: /eventos/{conf}/{omm_id}/{tipo}/{umbral}/{duracion_minima}
+  # Eventos a identificar sobre /indices_sequia_valores/{conf}/{omm_id}/...
   # seco: indice <= umbral; humedo: indice >= umbral. Duracion en pentadas.
   # --------------------------------------------------------------------------
   eventos:
@@ -41,3 +41,9 @@ default:
   # Archivo de salida (relativo a la raiz del repositorio)
   # --------------------------------------------------------------------------
   salida: data/input/eventos_identificados_spi3.csv
+
+  # --------------------------------------------------------------------------
+  # Descargar tambien /eventos de la API y compararlo con los eventos propios
+  # (el servicio fusiona eventos consecutivos de igual duracion)
+  # --------------------------------------------------------------------------
+  comparar_con_api: FALSE
