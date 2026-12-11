@@ -169,13 +169,13 @@ GraficarPeriodoRetorno <- function(grilla, niveles_anios, x_obs, y_obs, enso_obs
                    legend.margin = ggplot2::margin(0, 0, 0, 0),
                    plot.margin = ggplot2::margin(4, 4, 4, 4))
 
-  # La duracion es conceptualmente entera (dias), pero se trata como continua
-  # en la grilla de evaluacion: sin esto, los breaks automaticos de ggplot
-  # eligen incrementos "redondos" (2.5, 7.5, ...) que no tienen sentido para
-  # una duracion. Se fuerza a mostrar todos los enteros del rango graficado.
+  # La duracion es conceptualmente entera (dias o pentadas), pero se trata como
+  # continua en la grilla de evaluacion: sin esto, los breaks automaticos de
+  # ggplot eligen incrementos "redondos" (2.5, 7.5, ...) que no tienen sentido
+  # para una duracion. Se fuerzan breaks enteros (ver BreaksEnteros).
   # expand = 0 elimina el padding de ejes: el heatmap ocupa todo el panel.
-  breaks_x <- if (identical(nombre_x, "duracion")) seq(floor(min(grid_x)), ceiling(max(grid_x)), by = 1) else ggplot2::waiver()
-  breaks_y <- if (identical(nombre_y, "duracion")) seq(floor(min(grid_y)), ceiling(max(grid_y)), by = 1) else ggplot2::waiver()
+  breaks_x <- if (identical(nombre_x, "duracion")) BreaksEnteros(grid_x) else ggplot2::waiver()
+  breaks_y <- if (identical(nombre_y, "duracion")) BreaksEnteros(grid_y) else ggplot2::waiver()
   p <- p + ggplot2::scale_x_continuous(breaks = breaks_x, expand = c(0, 0)) +
     ggplot2::scale_y_continuous(breaks = breaks_y, expand = c(0, 0)) +
     # clip = "off": con expand = 0 los puntos observados sobre el borde del
@@ -233,7 +233,7 @@ GraficarPeriodoRetornoUV <- function(grilla, niveles_anios, x_obs, N, n,
   # Misma razon que en GraficarPeriodoRetorno: duracion es conceptualmente
   # entera (dias), forzar breaks enteros en el eje de valores si corresponde.
   if (identical(nombre_x, "duracion")) {
-    p <- p + ggplot2::scale_y_continuous(breaks = seq(floor(min(grilla$x)), ceiling(max(grilla$x)), by = 1))
+    p <- p + ggplot2::scale_y_continuous(breaks = BreaksEnteros(grilla$x))
   }
 
   ggplot2::ggsave(filename = archivo_png, plot = p, width = 7.5, height = 5.5, dpi = 150)
@@ -279,7 +279,7 @@ GraficarDistribucionUnivariada <- function(x_obs, distribucion, parametros,
   # Misma razon que en las demas funciones de graficacion: forzar breaks
   # enteros en el eje si corresponde.
   if (identical(nombre_x, "duracion")) {
-    p <- p + ggplot2::scale_x_continuous(breaks = seq(floor(min(x_obs)), ceiling(max(x_obs)), by = 1))
+    p <- p + ggplot2::scale_x_continuous(breaks = BreaksEnteros(x_obs))
   }
 
   ggplot2::ggsave(filename = archivo_png, plot = p, width = 7.5, height = 5.5, dpi = 150)
@@ -318,4 +318,18 @@ ProbabilidadConjuntaViaMagnitud <- function(mvdc, d, i, nsim = 400000, semilla =
 PeriodoRetornoViaMagnitud <- function(mvdc, d, i, N, n, nsim = 400000, semilla = 20261023) {
   p <- ProbabilidadConjuntaViaMagnitud(mvdc, d, i, nsim, semilla)
   return (N / (n * pmax(p, 1e-6)))
+}
+
+# ------------------------------------------------------------------------------#
+# ---- Breaks enteros para ejes de duracion: todos los enteros del rango si   ----
+# ---- son a lo sumo max_marcas (ej. olas, 3-15 dias); si no, el menor paso   ----
+# ---- entero de 1-2-5-10-20-50... que no supere max_marcas (ej. eventos      ----
+# ---- SPI, 18-54 pentadas), para que las etiquetas no se superpongan.        ----
+# ------------------------------------------------------------------------------#
+BreaksEnteros <- function(valores, max_marcas = 20) {
+  desde <- floor(min(valores, na.rm = TRUE))
+  hasta <- ceiling(max(valores, na.rm = TRUE))
+  pasos <- as.vector(outer(c(1, 2, 5), 10^(0:6)))
+  paso  <- pasos[which((hasta - desde) / pasos + 1 <= max_marcas)[1]]
+  seq(ceiling(desde / paso) * paso, floor(hasta / paso) * paso, by = paso)
 }
