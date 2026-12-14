@@ -35,6 +35,8 @@
 #   - conf_id = indice_configuracion_id, realizacion = 1 (serie observada),
 #     referencia_* = fecha_*, numero_evento correlativo por estacion + tipo
 #     luego del filtro por periodo.
+#   - Si se define salida_estaciones, se guardan tambien las estaciones
+#     (omm_id, nombre, provincia, coordenadas) para los nombres de los graficos.
 # -----------------------------------------------------------------------------#
 
 # -----------------------------------------------------------------------------#
@@ -267,4 +269,12 @@ message(glue::glue("Eventos guardados en {salida}: {nrow(eventos)} ",
                    "(identificados {nrow(eventos_identificados)}, fuera de periodo {nrow(eventos_identificados) - nrow(eventos)})"))
 print(dplyr::count(eventos, tipo_evento))
 message(glue::glue("Estaciones con eventos: {dplyr::n_distinct(eventos$station_id)} de {nrow(estaciones)}"))
+
+if (!is.null(config$salida_estaciones)) {
+  salida_estaciones <- file.path(repo_dir, config$salida_estaciones)
+  estaciones %>%
+    dplyr::select(omm_id, nombre, provincia = nivel_adm1, latitud, longitud, elevacion) %>%
+    readr::write_csv(salida_estaciones)
+  message(glue::glue("Estaciones guardadas en {salida_estaciones}"))
+}
 # ------------------------------------------------------------------------------
