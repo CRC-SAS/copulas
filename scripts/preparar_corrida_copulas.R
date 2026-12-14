@@ -4,7 +4,8 @@
 #
 # Uso:
 #   Rscript scripts/preparar_corrida_copulas.R <eventos.csv> <parametros_base.yml> \
-#     <archivos_base.yml> <tipo_evento> <idc> <estaciones|""> <params_salida.yml> <archivos_salida.yml>
+#     <archivos_base.yml> <tipo_evento> <idc> <estaciones|""> <params_salida.yml> <archivos_salida.yml> \
+#     [<nombres.csv>]
 #
 # - eventos.csv: ruta relativa a la raiz del repo (debe estar dentro de data/).
 # - ubicaciones: estaciones del tipo_evento con al menos
@@ -12,6 +13,9 @@
 #   realizacion y duracion_minima que aplica 01_copulas.R). Si se indica una
 #   lista de estaciones (separadas por coma), se usa esa lista y se avisa cuales
 #   no llegan al minimo.
+# - nombres.csv (opcional): CSV con columnas omm_id y nombre (ej. el que genera
+#   scripts/descarga_eventos.R con salida_estaciones). Sin el, o para las
+#   estaciones que no figuran, el nombre queda "Estacion <id>".
 # - Los YAML se editan como texto (no se re-serializan) para conservar los
 #   comentarios del archivo base.
 # -----------------------------------------------------------------------------#
@@ -19,9 +23,9 @@
 suppressPackageStartupMessages(library(dplyr))
 
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 8) {
+if (!length(args) %in% c(8, 9)) {
   stop("Uso: preparar_corrida_copulas.R <eventos.csv> <parametros_base.yml> <archivos_base.yml> ",
-       "<tipo_evento> <idc> <estaciones|\"\"> <params_salida.yml> <archivos_salida.yml>")
+       "<tipo_evento> <idc> <estaciones|\"\"> <params_salida.yml> <archivos_salida.yml> [<nombres.csv>]")
 }
 archivo_eventos  <- args[1]
 parametros_base  <- args[2]
@@ -31,6 +35,7 @@ idc              <- args[5]
 estaciones_arg   <- args[6]
 params_salida    <- args[7]
 archivos_salida  <- args[8]
+archivo_nombres  <- if (length(args) == 9 && nzchar(args[9])) args[9] else NA_character_
 
 if (!startsWith(archivo_eventos, "data/")) {
   stop("El archivo de eventos debe estar dentro de data/ (01_copulas.R lo lee relativo a dir$data): ", archivo_eventos)
@@ -70,7 +75,15 @@ if (nzchar(estaciones_arg)) {
     stop(glue::glue("Ninguna estacion tiene al menos {min_n} eventos de tipo '{tipo}'"))
   }
 }
-seleccion <- dplyr::arrange(seleccion, station_id)
+seleccion <- dplyr::arrange(seleccion, station_id) %>% dplyr::mutate(nombre = glue::glue("Estacion {station_id}"))
+if (!is.na(archivo_nombres)) {
+  nombres <- data.table::fread(archivo_nombres, encoding = "UTF-8") %>%
+    dplyr::transmute(station_id = as.integer(omm_id), nombre_real = trimws(nombre))
+  seleccion <- seleccion %>%
+    dplyr::left_join(nombres, by = "station_id") %>%
+    dplyr::mutate(nombre = dplyr::coalesce(gsub('"', "'", nombre_real), as.character(nombre))) %>%
+    dplyr::select(-nombre_real)
+}
 
 # --- YAML de parametros: ubicaciones y tipo de evento ---
 texto <- readLines(parametros_base, encoding = "UTF-8")
@@ -79,7 +92,7 @@ if (length(inicio) != 1) stop("No se encontro el bloque 'ubicaciones:' en ", par
 fin <- inicio
 while (fin + 1 <= length(texto) && grepl("^  - \\{", texto[fin + 1])) fin <- fin + 1
 bloque <- c("ubicaciones:",
-            glue::glue('  - {{ id: "{seleccion$station_id}", nombre: "Estacion {seleccion$station_id}" }}'))
+            glue::glue('  - {{ id: "{seleccion$station_id}", nombre: "{seleccion$nombre}" }}'))
 texto <- c(texto[seq_len(inicio - 1)], bloque, texto[-seq_len(fin)])
 
 linea_tipo <- grep('^  tipo: ".*"', texto)

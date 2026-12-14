@@ -7,7 +7,8 @@
 #   bash scripts/correr_copulas.sh --eventos data/input/eventos_identificados_spi3.csv \
 #        --parametros parametros_copulas_spi3.yml --tipo seco --idc spi3_seco \
 #        [--estaciones 87544,87548] [--archivos data/configuracion_archivos_utilizados.yml] \
-#        [--config configuracion_copulas.yml] [--zip] [--reusar]
+#        [--config configuracion_copulas.yml] [--nombres data/input/estaciones_spi3.csv]
+#        [--zip] [--reusar]
 #
 #   --eventos     CSV de eventos (ruta relativa a la raiz del repo, dentro de data/)
 #   --parametros  YAML de parametros base (ubicaciones y eventos.tipo se reemplazan)
@@ -19,6 +20,8 @@
 #   --archivos    YAML de archivos base (default data/configuracion_archivos_utilizados.yml);
 #                 se reemplazan eventos_identificados e identificador_corrida
 #   --config      YAML de directorios y procesos (default configuracion_copulas.yml)
+#   --nombres     CSV con omm_id y nombre de las estaciones (lo genera
+#                 scripts/descarga_eventos.R); sin esta opcion: "Estacion <id>"
 #   --zip         arma <idc>_resultados_<AAAAMMDD>.zip en la raiz del repo
 #   --reusar      reusar.resultados: true (retoma desde los RDS guardados)
 #
@@ -30,9 +33,10 @@ cd "$(dirname "$0")/.."
 EVENTOS="" PARAMETROS="" TIPO="" IDC="" ESTACIONES=""
 ARCHIVOS="data/configuracion_archivos_utilizados.yml"
 CONFIG="configuracion_copulas.yml"
+NOMBRES=""
 ZIP=FALSE REUSAR=FALSE
 
-uso() { sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 1; }
+uso() { sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 1; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -43,6 +47,7 @@ while [[ $# -gt 0 ]]; do
     --estaciones) ESTACIONES="$2"; shift 2 ;;
     --archivos)   ARCHIVOS="$2"; shift 2 ;;
     --config)     CONFIG="$2"; shift 2 ;;
+    --nombres)    NOMBRES="$2"; shift 2 ;;
     --zip)        ZIP=TRUE; shift ;;
     --reusar)     REUSAR=TRUE; shift ;;
     -h|--help)    uso ;;
@@ -61,7 +66,7 @@ ARCHIVOS_TMP="$TMP_DIR/archivos_${IDC}.yml"
 
 echo "=== $(date '+%F %T') tipo_evento=$TIPO idc=$IDC ==="
 Rscript scripts/preparar_corrida_copulas.R "$EVENTOS" "$PARAMETROS" "$ARCHIVOS" \
-  "$TIPO" "$IDC" "$ESTACIONES" "$PARAMS_TMP" "$ARCHIVOS_TMP"
+  "$TIPO" "$IDC" "$ESTACIONES" "$PARAMS_TMP" "$ARCHIVOS_TMP" "$NOMBRES"
 if [[ "$REUSAR" == "TRUE" ]]; then
   sed -i 's/^reusar.resultados:.*/reusar.resultados: true/' "$PARAMS_TMP"
 fi
